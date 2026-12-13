@@ -63,6 +63,7 @@ export default function Admin() {
 
   // Hotel General Settings state
   const [hotelPhone, setHotelPhone] = useState("+251 911 00 00 00");
+  const [hotelWhatsapp, setHotelWhatsapp] = useState("251911000000");
   const [hotelAddress, setHotelAddress] = useState("Gimbi Town, West Wollega, Oromia, Ethiopia");
   const [heroTitle, setHeroTitle] = useState("Comfort, Fine Dining & Warm Hospitality at Cheru Hotel");
   const [heroSubtitle, setHeroSubtitle] = useState(
@@ -101,6 +102,7 @@ export default function Admin() {
     const snap = await getDoc(doc(db, "settings", "general"));
     if (snap.exists()) {
       const data = snap.data();
+      if (data.hotelWhatsapp) setHotelWhatsapp(data.hotelWhatsapp);
       if (data.hotelPhone) setHotelPhone(data.hotelPhone);
       if (data.hotelAddress) setHotelAddress(data.hotelAddress);
       if (data.heroTitle) setHeroTitle(data.heroTitle);
@@ -234,8 +236,9 @@ export default function Admin() {
         finalHeroUrl = await uploadToCloudinary(heroImageFile);
         setHeroImageUrl(finalHeroUrl);
       }
-      await setDoc(doc(db, "settings", "general"), {
+     await setDoc(doc(db, "settings", "general"), {
         hotelPhone,
+        hotelWhatsapp,
         hotelAddress,
         heroTitle,
         heroSubtitle,
@@ -705,6 +708,18 @@ export default function Admin() {
                   className="w-full px-3 py-2.5 border border-stone-300 rounded-lg"
                 />
               </div>
+              <div>
+              <label className="block text-sm font-medium text-stone-700 mb-1">
+                WhatsApp Number (digits with country code, e.g. 251911000000)
+              </label>
+              <input
+                type="text"
+                value={hotelWhatsapp}
+                onChange={(e) => setHotelWhatsapp(e.target.value)}
+                placeholder="251911000000"
+                className="w-full px-3 py-2.5 border border-stone-300 rounded-lg"
+              />
+            </div>
               <div>
                 <label className="block text-sm font-medium text-stone-700 mb-1">Location Address</label>
                 <input
