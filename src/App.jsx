@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+ import React, { useState, useEffect } from "react";
 import { HashRouter, Routes, Route, Link } from "react-router-dom";
-import { collection, getDocs, orderBy, query } from "firebase/firestore";
+import { collection, getDocs, addDoc, doc, getDoc, orderBy, query, serverTimestamp } from "firebase/firestore";
 import { db } from "./firebase";
 import Admin from "./Admin";
 import {
@@ -16,9 +16,11 @@ import {
   Star,
   Coffee,
   Lock,
+  X,
+  CalendarCheck,
+  CheckCircle2,
 } from "lucide-react";
 
-// Default starter showcase items (so the site looks complete even before admin uploads)
 const DEFAULT_ITEMS = [
   {
     id: "def-1",
@@ -97,13 +99,39 @@ function HomePage() {
   const [dbItems, setDbItems] = useState([]);
   const [menuFilter, setMenuFilter] = useState("all");
 
+  // Dynamic Settings
+  const [settings, setSettings] = useState({
+    hotelPhone: "+251 911 00 00 00",
+    hotelAddress: "Gimbi Town, West Wollega, Oromia, Ethiopia",
+    heroTitle: "Comfort, Fine Dining & Warm Hospitality at Cheru Hotel",
+    heroSubtitle:
+      "Experience restful bedrooms, authentic Ethiopian and international dishes, and refreshing drinks in the heart of Gimbi.",
+    heroImageUrl: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=80",
+    hideSamples: false,
+  });
+
+  // Booking Modal State
+  const [bookingRoom, setBookingRoom] = useState(null);
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [guests, setGuests] = useState("1 Adult");
+  const [notes, setNotes] = useState("");
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+  const [bookingSuccess, setBookingSuccess] = useState(false);
+
   useEffect(() => {
     const loadHotelData = async () => {
       try {
         const q = query(collection(db, "hotel_items"), orderBy("createdAt", "desc"));
         const snapshot = await getDocs(q);
-        const fetched = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setDbItems(fetched);
+        setDbItems(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+
+        const settingsSnap = await getDoc(doc(db, "settings", "general"));
+        if (settingsSnap.exists()) {
+          setSettings((prev) => ({ ...prev, ...settingsSnap.data() }));
+        }
       } catch (err) {
         console.error("Using default showcase data:", err);
       }
@@ -111,8 +139,11 @@ function HomePage() {
     loadHotelData();
   }, []);
 
-  // Combine live Admin-uploaded items with default items (or show live items first)
-  const allItems = dbItems.length > 0 ? [...dbItems, ...DEFAULT_ITEMS] : DEFAULT_ITEMS;
+  const allItems = settings.hideSamples
+    ? dbItems
+    : dbItems.length > 0
+    ? [...dbItems, ...DEFAULT_ITEMS]
+    : DEFAULT_ITEMS;
 
   const bedrooms = allItems.filter((i) => i.category === "bedroom");
   const foodAndDrinks = allItems.filter((i) => i.category === "food" || i.category === "drink");
@@ -123,10 +154,43 @@ function HomePage() {
       ? foodAndDrinks
       : foodAndDrinks.filter((item) => item.category === menuFilter);
 
+  const handleBookingSubmit = async (e) => {
+    e.preventDefault();
+    setBookingSubmitting(true);
+    try {
+      await addDoc(collection(db, "bookings"), {
+        roomTitle: bookingRoom.title,
+        guestName,
+        guestPhone,
+        checkIn,
+        checkOut,
+        guests,
+        notes,
+        status: "Pending",
+        createdAt: serverTimestamp(),
+      });
+      setBookingSuccess(true);
+    } catch (err) {
+      alert("Could not submit booking: " + err.message);
+    } finally {
+      setBookingSubmitting(false);
+    }
+  };
+
+  const closeBookingModal = () => {
+    setBookingRoom(null);
+    setBookingSuccess(false);
+    setGuestName("");
+    setGuestPhone("");
+    setCheckIn("");
+    setCheckOut("");
+    setNotes("");
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Navigation Bar */}
-      <nav className="sticky top-0 z-50 bg-stone-950/95 backdrop-blur text-white border-b border-stone-800">
+      <nav className="sticky top-0 z-40 bg-stone-950/95 backdrop-blur text-white border-b border-stone-800">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <a href="#top" className="flex items-center gap-2">
             <span className="text-2xl font-extrabold tracking-wide text-amber-400">CHERU</span>
@@ -141,12 +205,12 @@ function HomePage() {
           </div>
 
           <div className="flex items-center gap-3">
-            <a
-              href="#contact"
-              className="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition"
+            <button
+              onClick={() => setBookingRoom(bedrooms[0] || { title: "Standard Room" })}
+              className="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer"
             >
-              Book / Visit
-            </a>
+              Book a Room
+            </button>
             <Link
               to="/admin"
               title="Hotel Staff Login"
@@ -164,19 +228,19 @@ function HomePage() {
         className="relative bg-stone-900 text-white py-28 px-6 flex items-center justify-center text-center overflow-hidden"
       >
         <img
-          src="https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=80"
+          src={settings.heroImageUrl || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=80"}
           alt="Cheru Hotel Gimbi"
           className="absolute inset-0 w-full h-full object-cover opacity-35"
         />
         <div className="relative z-10 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-semibold uppercase tracking-widest mb-6">
-            <MapPin className="w-3.5 h-3.5" /> Gimbi, West Wollega, Ethiopia
+            <MapPin className="w-3.5 h-3.5" /> {settings.hotelAddress}
           </div>
           <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-tight mb-6">
-            Comfort, Fine Dining & Warm Hospitality at <span className="text-amber-400">Cheru Hotel</span>
+            {settings.heroTitle}
           </h1>
           <p className="text-lg text-stone-200 mb-8 max-w-2xl mx-auto">
-            Experience restful bedrooms, authentic Ethiopian and international dishes, and refreshing drinks in the heart of Gimbi.
+            {settings.heroSubtitle}
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <a
@@ -236,12 +300,12 @@ function HomePage() {
                 </div>
               </div>
               <div className="px-6 pb-6">
-                <a
-                  href="#contact"
-                  className="block text-center w-full py-2.5 rounded-lg bg-stone-100 hover:bg-amber-600 hover:text-white text-stone-800 font-semibold text-sm transition"
+                <button
+                  onClick={() => setBookingRoom(room)}
+                  className="w-full py-2.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-semibold text-sm transition cursor-pointer"
                 >
-                  Inquire Availability
-                </a>
+                  Reserve This Room
+                </button>
               </div>
             </div>
           ))}
@@ -262,7 +326,6 @@ function HomePage() {
               From traditional Ethiopian delicacies and sizzling grills to freshly roasted Gimbi coffee and chilled beverages.
             </p>
 
-            {/* Category Filter Buttons */}
             <div className="inline-flex bg-white p-1.5 rounded-xl border border-stone-200 mt-6 shadow-xs">
               <button
                 onClick={() => setMenuFilter("all")}
@@ -352,7 +415,6 @@ function HomePage() {
             );
           })}
 
-          {/* Any extra qualities added by the hotel admin */}
           {customQualities.map((q) => (
             <div
               key={q.id}
@@ -368,23 +430,29 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Section 4: Contact & Location Footer */}
+      {/* Section 4: Location Map & Footer */}
       <footer id="contact" className="bg-stone-950 text-stone-300 py-16 px-6 mt-auto">
         <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-10 border-b border-stone-800 pb-12">
           <div>
             <h3 className="text-2xl font-extrabold text-amber-400 mb-3">CHERU HOTEL</h3>
-            <p className="text-sm text-stone-400 leading-relaxed">
+            <p className="text-sm text-stone-400 leading-relaxed mb-4">
               Your premier destination in Gimbi for clean bedrooms, delicious food, and refreshing drinks.
             </p>
+            <a
+              href={`tel:${settings.hotelPhone}`}
+              className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition"
+            >
+              <Phone className="w-4 h-4" /> Call Reception Now
+            </a>
           </div>
 
           <div className="space-y-3 text-sm">
             <h4 className="font-bold text-white uppercase tracking-wider">Visit Us</h4>
             <p className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-amber-400 shrink-0" /> Gimbi Town, Oromia, Ethiopia
+              <MapPin className="w-4 h-4 text-amber-400 shrink-0" /> {settings.hotelAddress}
             </p>
             <p className="flex items-center gap-2">
-              <Phone className="w-4 h-4 text-amber-400 shrink-0" /> +251 911 00 00 00
+              <Phone className="w-4 h-4 text-amber-400 shrink-0" /> {settings.hotelPhone}
             </p>
             <p className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-amber-400 shrink-0" /> Reception & Dining: Open Daily 24/7
@@ -392,24 +460,139 @@ function HomePage() {
           </div>
 
           <div>
-            <h4 className="font-bold text-white uppercase tracking-wider mb-3">Management</h4>
-            <p className="text-sm text-stone-400 mb-4">
-              Authorized hotel staff can log in to update room availability, prices, and menu photos.
-            </p>
-            <Link
-              to="/admin"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-400 text-sm font-medium transition"
-            >
-              <Lock className="w-4 h-4" /> Admin Dashboard
-            </Link>
+            <h4 className="font-bold text-white uppercase tracking-wider mb-3">Gimbi Location Map</h4>
+            <div className="rounded-xl overflow-hidden border border-stone-800 h-36">
+              <iframe
+                title="Gimbi Map"
+                src="https://maps.google.com/maps?q=Gimbi,%20Ethiopia&t=&z=14&ie=UTF8&iwloc=&output=embed"
+                className="w-full h-full border-0"
+                loading="lazy"
+              />
+            </div>
           </div>
         </div>
 
         <div className="max-w-6xl mx-auto pt-8 flex flex-col sm:flex-row justify-between items-center text-xs text-stone-500 gap-4">
           <p>© {new Date().getFullYear()} Cheru Hotel Gimbi. All rights reserved.</p>
-          <p>Bedrooms • Restaurant • Lounge</p>
+          <Link to="/admin" className="hover:text-amber-400 flex items-center gap-1">
+            <Lock className="w-3.5 h-3.5" /> Staff Dashboard
+          </Link>
         </div>
       </footer>
+
+      {/* ROOM RESERVATION MODAL */}
+      {bookingRoom && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button
+              onClick={closeBookingModal}
+              className="absolute top-4 right-4 text-stone-400 hover:text-stone-700 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {bookingSuccess ? (
+              <div className="text-center py-6 space-y-4">
+                <CheckCircle2 className="w-14 h-14 text-green-600 mx-auto" />
+                <h3 className="text-2xl font-bold text-stone-900">Reservation Sent!</h3>
+                <p className="text-sm text-stone-600">
+                  Thank you, <strong>{guestName}</strong>. Cheru Hotel reception has received your request for{" "}
+                  <strong>{bookingRoom.title}</strong> and will call you at <strong>{guestPhone}</strong> shortly.
+                </p>
+                <button
+                  onClick={closeBookingModal}
+                  className="w-full bg-amber-700 text-white font-semibold py-2.5 rounded-lg cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 text-amber-700 font-bold text-xs uppercase tracking-wider mb-1">
+                  <CalendarCheck className="w-4 h-4" /> Room Reservation
+                </div>
+                <h3 className="text-xl font-bold text-stone-900 mb-4">{bookingRoom.title}</h3>
+
+                <form onSubmit={handleBookingSubmit} className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">Your Full Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={guestName}
+                      onChange={(e) => setGuestName(e.target.value)}
+                      placeholder="e.g. Abebe Kebede"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">Phone Number</label>
+                    <input
+                      type="tel"
+                      required
+                      value={guestPhone}
+                      onChange={(e) => setGuestPhone(e.target.value)}
+                      placeholder="e.g. 0911..."
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-700 mb-1">Check-in Date</label>
+                      <input
+                        type="date"
+                        required
+                        value={checkIn}
+                        onChange={(e) => setCheckIn(e.target.value)}
+                        className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-700 mb-1">Check-out Date</label>
+                      <input
+                        type="date"
+                        required
+                        value={checkOut}
+                        onChange={(e) => setCheckOut(e.target.value)}
+                        className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">Guests</label>
+                    <select
+                      value={guests}
+                      onChange={(e) => setGuests(e.target.value)}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
+                    >
+                      <option>1 Adult</option>
+                      <option>2 Adults</option>
+                      <option>Family / Group</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">Special Requests (Optional)</label>
+                    <input
+                      type="text"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="e.g. Late arrival, extra bed..."
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={bookingSubmitting}
+                    className="w-full bg-amber-700 hover:bg-amber-800 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer mt-2"
+                  >
+                    {bookingSubmitting ? "Sending Request..." : "Confirm Room Request"}
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
