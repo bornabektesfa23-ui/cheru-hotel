@@ -27,6 +27,8 @@ import {
   LayoutGrid,
   CheckCircle,
   Phone,
+  Pencil,
+  X,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -37,7 +39,7 @@ export default function Admin() {
   const [loginError, setLoginError] = useState("");
   const [activeTab, setActiveTab] = useState("items"); // 'items' | 'bookings' | 'settings'
 
-  // Items state
+  // Add item form state
   const [category, setCategory] = useState("bedroom");
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
@@ -45,6 +47,16 @@ export default function Admin() {
   const [imageFile, setImageFile] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [items, setItems] = useState([]);
+
+  // Edit item modal state
+  const [editingItem, setEditingItem] = useState(null);
+  const [editCategory, setEditCategory] = useState("bedroom");
+  const [editTitle, setEditTitle] = useState("");
+  const [editPrice, setEditPrice] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editImageUrl, setEditImageUrl] = useState("");
+  const [editImageFile, setEditImageFile] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   // Bookings state
   const [bookings, setBookings] = useState([]);
@@ -150,6 +162,49 @@ export default function Admin() {
       alert("Error adding item: " + err.message);
     } finally {
       setUploading(false);
+    }
+  };
+
+  const openEditModal = (item) => {
+    setEditingItem(item);
+    setEditCategory(item.category || "bedroom");
+    setEditTitle(item.title || "");
+    setEditPrice(item.price || "");
+    setEditDescription(item.description || "");
+    setEditImageUrl(item.imageUrl || "");
+    setEditImageFile(null);
+  };
+
+  const closeEditModal = () => {
+    setEditingItem(null);
+    setEditImageFile(null);
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    setSavingEdit(true);
+    try {
+      let finalImageUrl = editImageUrl;
+      if (editImageFile) {
+        finalImageUrl = await uploadToCloudinary(editImageFile);
+      }
+
+      await updateDoc(doc(db, "hotel_items", editingItem.id), {
+        category: editCategory,
+        title: editTitle,
+        price: editCategory === "quality" ? "" : editPrice,
+        description: editDescription,
+        imageUrl: finalImageUrl,
+      });
+
+      await fetchItems();
+      closeEditModal();
+      alert("Item updated successfully!");
+    } catch (err) {
+      alert("Error updating item: " + err.message);
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -436,7 +491,14 @@ export default function Admin() {
                         <p className="text-sm text-stone-600 mt-1">{item.description}</p>
                       </div>
                     </div>
-                    <div className="px-4 py-3 bg-stone-50 border-t border-stone-100 flex justify-end">
+
+                    <div className="px-4 py-3 bg-stone-50 border-t border-stone-100 flex justify-between items-center gap-2">
+                      <button
+                        onClick={() => openEditModal(item)}
+                        className="text-amber-700 hover:text-amber-900 text-sm font-medium flex items-center gap-1 cursor-pointer"
+                      >
+                        <Pencil className="w-4 h-4" /> Edit
+                      </button>
                       <button
                         onClick={() => handleDeleteItem(item.id)}
                         className="text-red-600 hover:text-red-800 text-sm font-medium flex items-center gap-1 cursor-pointer"
@@ -450,6 +512,113 @@ export default function Admin() {
             )}
           </div>
         </main>
+      )}
+
+      {/* EDIT ITEM MODAL */}
+      {editingItem && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <button
+              onClick={closeEditModal}
+              className="absolute top-4 right-4 text-stone-400 hover:text-stone-700 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="text-xl font-bold text-stone-900 mb-4 flex items-center gap-2">
+              <Pencil className="w-5 h-5 text-amber-700" /> Edit Item
+            </h3>
+
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Section Category</label>
+                <select
+                  value={editCategory}
+                  onChange={(e) => setEditCategory(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-stone-300 rounded-lg bg-white"
+                >
+                  <option value="bedroom">🛏️ Bedroom / Suite</option>
+                  <option value="food">🍽️ Food / Restaurant Dish</option>
+                  <option value="drink">🥂 Drink / Bar & Coffee</option>
+                  <option value="quality">⭐ Hotel Quality / Amenity</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">
+                  {editCategory === "quality" ? "Quality Title" : "Item Name"}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-stone-300 rounded-lg"
+                />
+              </div>
+
+              {editCategory !== "quality" && (
+                <div>
+                  <label className="block text-sm font-medium text-stone-700 mb-1">Price (ETB)</label>
+                  <input
+                    type="text"
+                    value={editPrice}
+                    onChange={(e) => setEditPrice(e.target.value)}
+                    placeholder="e.g. 1,500 ETB / night"
+                    className="w-full px-3 py-2.5 border border-stone-300 rounded-lg"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">Description / Details</label>
+                <textarea
+                  rows="3"
+                  required
+                  value={editDescription}
+                  onChange={(e) => setEditDescription(e.target.value)}
+                  className="w-full px-3 py-2.5 border border-stone-300 rounded-lg"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-stone-700 mb-1">
+                  Replace Photo (Leave empty to keep current photo)
+                </label>
+                {editImageUrl && !editImageFile && (
+                  <img
+                    src={editImageUrl}
+                    alt={editTitle}
+                    className="w-full h-36 object-cover rounded-lg mb-2 border border-stone-200"
+                  />
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setEditImageFile(e.target.files[0])}
+                  className="w-full text-sm text-stone-600 border border-stone-300 rounded-lg p-2"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={closeEditModal}
+                  className="px-4 py-2.5 rounded-lg border border-stone-300 text-stone-700 font-medium text-sm hover:bg-stone-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="px-5 py-2.5 rounded-lg bg-amber-700 hover:bg-amber-800 disabled:bg-stone-400 text-white font-semibold text-sm transition cursor-pointer"
+                >
+                  {savingEdit ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {/* TAB 2: GUEST BOOKINGS INBOX */}
