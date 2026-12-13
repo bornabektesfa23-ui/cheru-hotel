@@ -834,9 +834,7 @@ function HomePage() {
 
         <div className="max-w-6xl mx-auto pt-8 flex flex-col sm:flex-row justify-between items-center text-xs text-stone-500 gap-4">
           <p>© {new Date().getFullYear()} {t.footerRights}</p>
-          <Link to="/admin" className="hover:text-amber-400 flex items-center gap-1">
-            <Lock className="w-3.5 h-3.5" /> {t.footerStaff}
-          </Link>
+          <p>{settings.hotelAddress}</p>
         </div>
       </footer>
 
