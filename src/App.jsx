@@ -19,6 +19,8 @@ import {
   X,
   CalendarCheck,
   CheckCircle2,
+  MessageCircle,
+  ShoppingBag,
 } from "lucide-react";
 
 const DEFAULT_ITEMS = [
@@ -102,6 +104,7 @@ function HomePage() {
   // Dynamic Settings
   const [settings, setSettings] = useState({
     hotelPhone: "+251 911 00 00 00",
+    hotelWhatsapp: "251911000000",
     hotelAddress: "Gimbi Town, West Wollega, Oromia, Ethiopia",
     heroTitle: "Comfort, Fine Dining & Warm Hospitality at Cheru Hotel",
     heroSubtitle:
@@ -110,7 +113,7 @@ function HomePage() {
     hideSamples: false,
   });
 
-  // Booking Modal State
+  // Room Booking Modal State
   const [bookingRoom, setBookingRoom] = useState(null);
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
@@ -120,6 +123,15 @@ function HomePage() {
   const [notes, setNotes] = useState("");
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingSuccess, setBookingSuccess] = useState(false);
+
+  // Food & Drink Inquiry Modal State
+  const [inquiryItem, setInquiryItem] = useState(null);
+  const [inquiryName, setInquiryName] = useState("");
+  const [inquiryPhone, setInquiryPhone] = useState("");
+  const [inquiryQty, setInquiryQty] = useState("1");
+  const [inquiryNotes, setInquiryNotes] = useState("");
+  const [inquirySubmitting, setInquirySubmitting] = useState(false);
+  const [inquirySuccess, setInquirySuccess] = useState(false);
 
   useEffect(() => {
     const loadHotelData = async () => {
@@ -138,6 +150,16 @@ function HomePage() {
     };
     loadHotelData();
   }, []);
+
+  const cleanWhatsappNumber = (settings.hotelWhatsapp || settings.hotelPhone || "251911000000").replace(
+    /[^\d]/g,
+    ""
+  );
+
+  const getWhatsAppLink = (customMessage) => {
+    const encoded = encodeURIComponent(customMessage);
+    return `https://wa.me/${cleanWhatsappNumber}?text=${encoded}`;
+  };
 
   const allItems = settings.hideSamples
     ? dbItems
@@ -159,6 +181,7 @@ function HomePage() {
     setBookingSubmitting(true);
     try {
       await addDoc(collection(db, "bookings"), {
+        type: "room_booking",
         roomTitle: bookingRoom.title,
         guestName,
         guestPhone,
@@ -187,6 +210,39 @@ function HomePage() {
     setNotes("");
   };
 
+  const handleInquirySubmit = async (e) => {
+    e.preventDefault();
+    setInquirySubmitting(true);
+    try {
+      await addDoc(collection(db, "bookings"), {
+        type: `${inquiryItem.category}_inquiry`,
+        roomTitle: `${inquiryItem.title} (${inquiryItem.category.toUpperCase()})`,
+        guestName: inquiryName,
+        guestPhone: inquiryPhone,
+        checkIn: "Today / ASAP",
+        checkOut: "-",
+        guests: `Qty: ${inquiryQty}`,
+        notes: inquiryNotes,
+        status: "Pending",
+        createdAt: serverTimestamp(),
+      });
+      setInquirySuccess(true);
+    } catch (err) {
+      alert("Could not send inquiry: " + err.message);
+    } finally {
+      setInquirySubmitting(false);
+    }
+  };
+
+  const closeInquiryModal = () => {
+    setInquiryItem(null);
+    setInquirySuccess(false);
+    setInquiryName("");
+    setInquiryPhone("");
+    setInquiryQty("1");
+    setInquiryNotes("");
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       {/* Navigation Bar */}
@@ -204,7 +260,13 @@ function HomePage() {
             <a href="#contact" className="hover:text-amber-400 transition">Location</a>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <a
+              href={`tel:${settings.hotelPhone}`}
+              className="hidden sm:inline-flex items-center gap-1.5 bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold px-3 py-2 rounded-lg transition"
+            >
+              <Phone className="w-3.5 h-3.5 text-amber-400" /> Call
+            </a>
             <button
               onClick={() => setBookingRoom(bedrooms[0] || { title: "Standard Room" })}
               className="bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition cursor-pointer"
@@ -242,18 +304,26 @@ function HomePage() {
           <p className="text-lg text-stone-200 mb-8 max-w-2xl mx-auto">
             {settings.heroSubtitle}
           </p>
-          <div className="flex flex-wrap justify-center gap-4">
+          <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
             <a
               href="#bedrooms"
-              className="px-7 py-3.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl shadow-lg transition"
+              className="px-6 py-3.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl shadow-lg transition"
             >
               Explore Bedrooms
             </a>
             <a
-              href="#dining"
-              className="px-7 py-3.5 bg-white/10 hover:bg-white/20 backdrop-blur border border-white/25 text-white font-semibold rounded-xl transition"
+              href={`tel:${settings.hotelPhone}`}
+              className="px-6 py-3.5 bg-white/15 hover:bg-white/25 backdrop-blur border border-white/25 text-white font-semibold rounded-xl transition inline-flex items-center gap-2"
             >
-              View Food & Drinks
+              <Phone className="w-4 h-4" /> Call Reception
+            </a>
+            <a
+              href={getWhatsAppLink("Hello Cheru Hotel Gimbi! I would like to inquire about rooms, food, or drinks.")}
+              target="_blank"
+              rel="noreferrer"
+              className="px-6 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-lg transition inline-flex items-center gap-2"
+            >
+              <MessageCircle className="w-4 h-4" /> WhatsApp Us
             </a>
           </div>
         </div>
@@ -299,13 +369,22 @@ function HomePage() {
                   <p className="text-stone-600 text-sm leading-relaxed">{room.description}</p>
                 </div>
               </div>
-              <div className="px-6 pb-6">
+              <div className="px-6 pb-6 flex gap-2">
                 <button
                   onClick={() => setBookingRoom(room)}
-                  className="w-full py-2.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-semibold text-sm transition cursor-pointer"
+                  className="flex-1 py-2.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-semibold text-sm transition cursor-pointer"
                 >
-                  Reserve This Room
+                  Reserve Room
                 </button>
+                <a
+                  href={getWhatsAppLink(`Hello Cheru Hotel Gimbi! I want to ask about availability for "${room.title}".`)}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Ask on WhatsApp"
+                  className="px-3.5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition inline-flex items-center justify-center"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                </a>
               </div>
             </div>
           ))}
@@ -358,28 +437,48 @@ function HomePage() {
             {filteredMenu.map((item) => (
               <div
                 key={item.id}
-                className="bg-white rounded-2xl overflow-hidden border border-stone-200 shadow-xs hover:shadow-md transition"
+                className="bg-white rounded-2xl overflow-hidden border border-stone-200 shadow-xs hover:shadow-md transition flex flex-col justify-between"
               >
-                <div className="h-48 bg-stone-200 relative">
-                  <img
-                    src={item.imageUrl || "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80"}
-                    alt={item.title}
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute top-3 left-3 bg-white/95 text-stone-800 text-xs font-bold uppercase px-2.5 py-1 rounded-md shadow-xs">
-                    {item.category}
-                  </span>
-                </div>
-                <div className="p-5">
-                  <div className="flex justify-between items-start gap-2 mb-2">
-                    <h3 className="font-bold text-lg text-stone-900">{item.title}</h3>
-                    {item.price && (
-                      <span className="font-bold text-amber-700 text-sm whitespace-nowrap">
-                        {item.price}
-                      </span>
-                    )}
+                <div>
+                  <div className="h-48 bg-stone-200 relative">
+                    <img
+                      src={item.imageUrl || "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80"}
+                      alt={item.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute top-3 left-3 bg-white/95 text-stone-800 text-xs font-bold uppercase px-2.5 py-1 rounded-md shadow-xs">
+                      {item.category}
+                    </span>
                   </div>
-                  <p className="text-stone-600 text-sm leading-relaxed">{item.description}</p>
+                  <div className="p-5">
+                    <div className="flex justify-between items-start gap-2 mb-2">
+                      <h3 className="font-bold text-lg text-stone-900">{item.title}</h3>
+                      {item.price && (
+                        <span className="font-bold text-amber-700 text-sm whitespace-nowrap">
+                          {item.price}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-stone-600 text-sm leading-relaxed">{item.description}</p>
+                  </div>
+                </div>
+
+                <div className="px-5 pb-5 flex gap-2">
+                  <button
+                    onClick={() => setInquiryItem(item)}
+                    className="flex-1 py-2 rounded-lg bg-stone-900 hover:bg-amber-700 text-white font-semibold text-xs sm:text-sm transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" /> Inquire / Order
+                  </button>
+                  <a
+                    href={getWhatsAppLink(`Hello Cheru Hotel Gimbi! I would like to inquire about "${item.title}".`)}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Order or ask on WhatsApp"
+                    className="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm transition inline-flex items-center justify-center"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                  </a>
                 </div>
               </div>
             ))}
@@ -438,12 +537,22 @@ function HomePage() {
             <p className="text-sm text-stone-400 leading-relaxed mb-4">
               Your premier destination in Gimbi for clean bedrooms, delicious food, and refreshing drinks.
             </p>
-            <a
-              href={`tel:${settings.hotelPhone}`}
-              className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition"
-            >
-              <Phone className="w-4 h-4" /> Call Reception Now
-            </a>
+            <div className="flex flex-wrap gap-2.5">
+              <a
+                href={`tel:${settings.hotelPhone}`}
+                className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition"
+              >
+                <Phone className="w-4 h-4" /> Call Now
+              </a>
+              <a
+                href={getWhatsAppLink("Hello Cheru Hotel Gimbi! I need assistance.")}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg transition"
+              >
+                <MessageCircle className="w-4 h-4" /> WhatsApp
+              </a>
+            </div>
           </div>
 
           <div className="space-y-3 text-sm">
@@ -499,12 +608,24 @@ function HomePage() {
                   Thank you, <strong>{guestName}</strong>. Cheru Hotel reception has received your request for{" "}
                   <strong>{bookingRoom.title}</strong> and will call you at <strong>{guestPhone}</strong> shortly.
                 </p>
-                <button
-                  onClick={closeBookingModal}
-                  className="w-full bg-amber-700 text-white font-semibold py-2.5 rounded-lg cursor-pointer"
-                >
-                  Done
-                </button>
+                <div className="flex flex-col gap-2">
+                  <a
+                    href={getWhatsAppLink(
+                      `Hello Cheru Hotel, I just submitted a room request for ${bookingRoom.title} (${checkIn} to ${checkOut}). My name is ${guestName} (${guestPhone}).`
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg inline-flex items-center justify-center gap-2 text-sm"
+                  >
+                    <MessageCircle className="w-4 h-4" /> Confirm via WhatsApp
+                  </a>
+                  <button
+                    onClick={closeBookingModal}
+                    className="w-full bg-amber-700 text-white font-semibold py-2.5 rounded-lg cursor-pointer text-sm"
+                  >
+                    Done
+                  </button>
+                </div>
               </div>
             ) : (
               <>
@@ -586,6 +707,113 @@ function HomePage() {
                     className="w-full bg-amber-700 hover:bg-amber-800 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer mt-2"
                   >
                     {bookingSubmitting ? "Sending Request..." : "Confirm Room Request"}
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* FOOD & DRINK INQUIRY MODAL */}
+      {inquiryItem && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button
+              onClick={closeInquiryModal}
+              className="absolute top-4 right-4 text-stone-400 hover:text-stone-700 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {inquirySuccess ? (
+              <div className="text-center py-6 space-y-4">
+                <CheckCircle2 className="w-14 h-14 text-green-600 mx-auto" />
+                <h3 className="text-2xl font-bold text-stone-900">Inquiry Sent!</h3>
+                <p className="text-sm text-stone-600">
+                  Your inquiry for <strong>{inquiryItem.title}</strong> (Qty: {inquiryQty}) has been sent to Cheru Hotel.
+                </p>
+                <div className="flex flex-col gap-2">
+                  <a
+                    href={getWhatsAppLink(
+                      `Hello Cheru Hotel Gimbi, I would like to inquire/order: ${inquiryItem.title} (Qty: ${inquiryQty}). Name: ${inquiryName}, Phone: ${inquiryPhone}. ${
+                        inquiryNotes ? `Note: ${inquiryNotes}` : ""
+                      }`
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg inline-flex items-center justify-center gap-2 text-sm"
+                  >
+                    <MessageCircle className="w-4 h-4" /> Send Details on WhatsApp
+                  </a>
+                  <button
+                    onClick={closeInquiryModal}
+                    className="w-full bg-amber-700 text-white font-semibold py-2.5 rounded-lg cursor-pointer text-sm"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 text-amber-700 font-bold text-xs uppercase tracking-wider mb-1">
+                  <ShoppingBag className="w-4 h-4" /> {inquiryItem.category} Inquiry
+                </div>
+                <h3 className="text-xl font-bold text-stone-900 mb-1">{inquiryItem.title}</h3>
+                {inquiryItem.price && (
+                  <p className="text-sm font-semibold text-amber-700 mb-4">{inquiryItem.price}</p>
+                )}
+
+                <form onSubmit={handleInquirySubmit} className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">Your Name</label>
+                    <input
+                      type="text"
+                      required
+                      value={inquiryName}
+                      onChange={(e) => setInquiryName(e.target.value)}
+                      placeholder="Your name"
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">Phone Number</label>
+                    <input
+                      type="tel"
+                      required
+                      value={inquiryPhone}
+                      onChange={(e) => setInquiryPhone(e.target.value)}
+                      placeholder="e.g. 0911..."
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">Quantity / Servings</label>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={inquiryQty}
+                      onChange={(e) => setInquiryQty(e.target.value)}
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">Notes (Optional)</label>
+                    <input
+                      type="text"
+                      value={inquiryNotes}
+                      onChange={(e) => setInquiryNotes(e.target.value)}
+                      placeholder="e.g. Dining at hotel, spicy/mild..."
+                      className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={inquirySubmitting}
+                    className="w-full bg-amber-700 hover:bg-amber-800 text-white font-semibold py-2.5 rounded-lg text-sm transition cursor-pointer mt-2"
+                  >
+                    {inquirySubmitting ? "Sending..." : "Submit Food / Drink Inquiry"}
                   </button>
                 </form>
               </>
