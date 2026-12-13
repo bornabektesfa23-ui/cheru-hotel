@@ -1,4 +1,4 @@
- import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { HashRouter, Routes, Route, Link } from "react-router-dom";
 import { collection, getDocs, addDoc, doc, getDoc, orderBy, query, serverTimestamp } from "firebase/firestore";
 import { db } from "./firebase";
@@ -30,7 +30,6 @@ const TRANSLATIONS = {
     navDining: "Food & Drinks",
     navQualities: "Our Qualities",
     navLocation: "Location",
-    navCall: "Call",
     navBookRoom: "Book a Room",
     heroTitle: "Comfort, Fine Dining & Warm Hospitality at Cheru Hotel",
     heroSubtitle:
@@ -101,7 +100,6 @@ const TRANSLATIONS = {
     navDining: "Nyaataa fi Dhugaatii",
     navQualities: "Qulqullina Keenya",
     navLocation: "Teessoo",
-    navCall: "Bilbili",
     navBookRoom: "Kutaa Qabadhu",
     heroTitle: "Boqonnaa Gaarii, Nyaata Mi'aawaa fi Keessummeessaa Ho'aa Hoteela Cheru",
     heroSubtitle:
@@ -170,7 +168,6 @@ const TRANSLATIONS = {
     navDining: "ምግብ እና መጠጥ",
     navQualities: "ጥራታችን",
     navLocation: "አድራሻ",
-    navCall: "ይደውሉ",
     navBookRoom: "ክፍል ይያዙ",
     heroTitle: "ምቾት፣ ጣፋጭ ምግብ እና ሞቅ ያለ መስተንግዶ በቼሩ ሆቴል",
     heroSubtitle: "በጊምቢ ከተማ እምብርት ውስጥ ንጹህ መኝታ ክፍሎችን፣ ባህላዊ እና ዘመናዊ ምግቦችን እንዲሁም ቀዝቃዛ መጠጦችን ያገኛሉ።",
@@ -286,8 +283,15 @@ const DEFAULT_ITEMS = [
 
 const QUALITY_ICONS = [ShieldCheck, Sparkles, Wifi, Coffee];
 
+function scrollToSection(sectionId) {
+  const el = document.getElementById(sectionId);
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
 function HomePage() {
-  const [lang, setLang] = useState("en"); // 'en' | 'om' | 'am'
+  const [lang, setLang] = useState("en");
   const t = TRANSLATIONS[lang];
 
   const [dbItems, setDbItems] = useState([]);
@@ -434,27 +438,54 @@ function HomePage() {
     setInquiryNotes("");
   };
 
-  // Use custom admin hero text in English, or localized translation when switching to Oromo/Amharic
   const displayedHeroTitle =
     lang === "en" && settings.heroTitle ? settings.heroTitle : t.heroTitle;
   const displayedHeroSubtitle =
     lang === "en" && settings.heroSubtitle ? settings.heroSubtitle : t.heroSubtitle;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div id="top" className="min-h-screen flex flex-col scroll-smooth">
       {/* Navigation Bar */}
       <nav className="sticky top-0 z-40 bg-stone-950/95 backdrop-blur text-white border-b border-stone-800">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-2">
-          <a href="#top" className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => scrollToSection("top")}
+            className="flex items-center gap-1.5 shrink-0 cursor-pointer text-left"
+          >
             <span className="text-xl sm:text-2xl font-extrabold tracking-wide text-amber-400">CHERU</span>
             <span className="text-xl sm:text-2xl font-light tracking-widest text-white">HOTEL</span>
-          </a>
+          </button>
 
           <div className="hidden lg:flex items-center gap-7 text-sm font-medium text-stone-300">
-            <a href="#bedrooms" className="hover:text-amber-400 transition">{t.navBedrooms}</a>
-            <a href="#dining" className="hover:text-amber-400 transition">{t.navDining}</a>
-            <a href="#qualities" className="hover:text-amber-400 transition">{t.navQualities}</a>
-            <a href="#contact" className="hover:text-amber-400 transition">{t.navLocation}</a>
+            <button
+              type="button"
+              onClick={() => scrollToSection("bedrooms")}
+              className="hover:text-amber-400 transition cursor-pointer"
+            >
+              {t.navBedrooms}
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection("dining")}
+              className="hover:text-amber-400 transition cursor-pointer"
+            >
+              {t.navDining}
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection("qualities")}
+              className="hover:text-amber-400 transition cursor-pointer"
+            >
+              {t.navQualities}
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection("contact")}
+              className="hover:text-amber-400 transition cursor-pointer"
+            >
+              {t.navLocation}
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
@@ -462,6 +493,7 @@ function HomePage() {
             <div className="flex items-center bg-stone-900 border border-stone-700 rounded-lg p-0.5 text-xs font-semibold">
               <Globe className="w-3.5 h-3.5 text-amber-400 ml-1.5 mr-1 hidden sm:block" />
               <button
+                type="button"
                 onClick={() => setLang("en")}
                 className={`px-2 py-1 rounded-md transition cursor-pointer ${
                   lang === "en" ? "bg-amber-600 text-white" : "text-stone-300 hover:text-white"
@@ -470,6 +502,7 @@ function HomePage() {
                 EN
               </button>
               <button
+                type="button"
                 onClick={() => setLang("om")}
                 className={`px-2 py-1 rounded-md transition cursor-pointer ${
                   lang === "om" ? "bg-amber-600 text-white" : "text-stone-300 hover:text-white"
@@ -478,6 +511,7 @@ function HomePage() {
                 Oromoo
               </button>
               <button
+                type="button"
                 onClick={() => setLang("am")}
                 className={`px-2 py-1 rounded-md transition cursor-pointer ${
                   lang === "am" ? "bg-amber-600 text-white" : "text-stone-300 hover:text-white"
@@ -488,27 +522,18 @@ function HomePage() {
             </div>
 
             <button
+              type="button"
               onClick={() => setBookingRoom(bedrooms[0] || { title: "Standard Room" })}
               className="bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg transition cursor-pointer whitespace-nowrap"
             >
               {t.navBookRoom}
             </button>
-            <Link
-              to="/admin"
-              title="Hotel Staff Login"
-              className="p-2 text-stone-400 hover:text-amber-400 transition"
-            >
-              <Lock className="w-4 h-4" />
-            </Link>
           </div>
         </div>
       </nav>
 
       {/* Hero Section */}
-      <header
-        id="top"
-        className="relative bg-stone-900 text-white py-28 px-6 flex items-center justify-center text-center overflow-hidden"
-      >
+      <header className="relative bg-stone-900 text-white py-28 px-6 flex items-center justify-center text-center overflow-hidden">
         <img
           src={settings.heroImageUrl || "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=80"}
           alt="Cheru Hotel Gimbi"
@@ -525,12 +550,13 @@ function HomePage() {
             {displayedHeroSubtitle}
           </p>
           <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
-            <a
-              href="#bedrooms"
-              className="px-6 py-3.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl shadow-lg transition"
+            <button
+              type="button"
+              onClick={() => scrollToSection("bedrooms")}
+              className="px-6 py-3.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl shadow-lg transition cursor-pointer"
             >
               {t.heroExploreRooms}
-            </a>
+            </button>
             <a
               href={`tel:${settings.hotelPhone}`}
               className="px-6 py-3.5 bg-white/15 hover:bg-white/25 backdrop-blur border border-white/25 text-white font-semibold rounded-xl transition inline-flex items-center gap-2"
@@ -550,8 +576,8 @@ function HomePage() {
       </header>
 
       {/* Section 1: Bedrooms */}
-      <section id="bedrooms" className="py-20 px-6 max-w-6xl mx-auto w-full">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
+      <section id="bedrooms" className="py-20 px-6 max-w-6xl mx-auto w-full scroll-mt-16">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
           <div>
             <span className="text-amber-700 font-bold text-sm uppercase tracking-wider flex items-center gap-2">
               <BedDouble className="w-4 h-4" /> {t.secRoomsTag}
@@ -560,7 +586,7 @@ function HomePage() {
               {t.secRoomsTitle}
             </h2>
           </div>
-          <p className="text-stone-600 max-w-md text-sm">
+          <p className="text-stone-700 font-medium italic max-w-md text-sm sm:text-base leading-relaxed bg-amber-50/90 border-l-4 border-amber-600 px-4 py-3 rounded-r-xl shadow-2xs">
             {t.secRoomsSub}
           </p>
         </div>
@@ -591,6 +617,7 @@ function HomePage() {
               </div>
               <div className="px-6 pb-6 flex gap-2">
                 <button
+                  type="button"
                   onClick={() => setBookingRoom(room)}
                   className="flex-1 py-2.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white font-semibold text-sm transition cursor-pointer"
                 >
@@ -612,7 +639,7 @@ function HomePage() {
       </section>
 
       {/* Section 2: Food & Drinks */}
-      <section id="dining" className="py-20 px-6 bg-stone-100 border-y border-stone-200">
+      <section id="dining" className="py-20 px-6 bg-stone-100 border-y border-stone-200 scroll-mt-16">
         <div className="max-w-6xl mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-10">
             <span className="text-amber-700 font-bold text-sm uppercase tracking-wider inline-flex items-center gap-2">
@@ -627,6 +654,7 @@ function HomePage() {
 
             <div className="inline-flex bg-white p-1.5 rounded-xl border border-stone-200 mt-6 shadow-xs">
               <button
+                type="button"
                 onClick={() => setMenuFilter("all")}
                 className={`px-4 py-2 rounded-lg text-sm font-semibold transition cursor-pointer ${
                   menuFilter === "all" ? "bg-amber-700 text-white" : "text-stone-600 hover:text-stone-900"
@@ -635,6 +663,7 @@ function HomePage() {
                 {t.filterAll}
               </button>
               <button
+                type="button"
                 onClick={() => setMenuFilter("food")}
                 className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                   menuFilter === "food" ? "bg-amber-700 text-white" : "text-stone-600 hover:text-stone-900"
@@ -643,6 +672,7 @@ function HomePage() {
                 <Utensils className="w-3.5 h-3.5" /> {t.filterFood}
               </button>
               <button
+                type="button"
                 onClick={() => setMenuFilter("drink")}
                 className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer ${
                   menuFilter === "drink" ? "bg-amber-700 text-white" : "text-stone-600 hover:text-stone-900"
@@ -685,6 +715,7 @@ function HomePage() {
 
                 <div className="px-5 pb-5 flex gap-2">
                   <button
+                    type="button"
                     onClick={() => setInquiryItem(item)}
                     className="flex-1 py-2 rounded-lg bg-stone-900 hover:bg-amber-700 text-white font-semibold text-xs sm:text-sm transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
@@ -707,7 +738,7 @@ function HomePage() {
       </section>
 
       {/* Section 3: Hotel Qualities */}
-      <section id="qualities" className="py-20 px-6 max-w-6xl mx-auto w-full">
+      <section id="qualities" className="py-20 px-6 max-w-6xl mx-auto w-full scroll-mt-16">
         <div className="text-center max-w-2xl mx-auto mb-14">
           <span className="text-amber-700 font-bold text-sm uppercase tracking-wider inline-flex items-center gap-2">
             <Star className="w-4 h-4" /> {t.secQualitiesTag}
@@ -750,7 +781,7 @@ function HomePage() {
       </section>
 
       {/* Section 4: Location Map & Footer */}
-      <footer id="contact" className="bg-stone-950 text-stone-300 py-16 px-6 mt-auto">
+      <footer id="contact" className="bg-stone-950 text-stone-300 py-16 px-6 mt-auto scroll-mt-16">
         <div className="max-w-6xl mx-auto grid md:grid-cols-3 gap-10 border-b border-stone-800 pb-12">
           <div>
             <h3 className="text-2xl font-extrabold text-amber-400 mb-3">CHERU HOTEL</h3>
@@ -814,6 +845,7 @@ function HomePage() {
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
             <button
+              type="button"
               onClick={closeBookingModal}
               className="absolute top-4 right-4 text-stone-400 hover:text-stone-700 cursor-pointer"
             >
@@ -839,6 +871,7 @@ function HomePage() {
                     <MessageCircle className="w-4 h-4" /> {t.modalConfirmWa}
                   </a>
                   <button
+                    type="button"
                     onClick={closeBookingModal}
                     className="w-full bg-amber-700 text-white font-semibold py-2.5 rounded-lg cursor-pointer text-sm"
                   >
@@ -938,6 +971,7 @@ function HomePage() {
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
             <button
+              type="button"
               onClick={closeInquiryModal}
               className="absolute top-4 right-4 text-stone-400 hover:text-stone-700 cursor-pointer"
             >
@@ -965,6 +999,7 @@ function HomePage() {
                     <MessageCircle className="w-4 h-4" /> {t.modalConfirmWa}
                   </a>
                   <button
+                    type="button"
                     onClick={closeInquiryModal}
                     className="w-full bg-amber-700 text-white font-semibold py-2.5 rounded-lg cursor-pointer text-sm"
                   >
@@ -1050,4 +1085,4 @@ export default function App() {
       </Routes>
     </HashRouter>
   );
-}
+} 
