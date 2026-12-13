@@ -13,8 +13,8 @@ const firebaseConfig = {
 };
 
 // 2. PASTE YOUR CLOUDINARY VALUES HERE (from Cloudinary Dashboard & Upload Preset)
-export const CLOUDINARY_CLOUD_NAME = "YOUR_CLOUDINARY_CLOUD_NAME";
-export const CLOUDINARY_UPLOAD_PRESET = "YOUR_UNSIGNED_PRESET_NAME";
+export const CLOUDINARY_CLOUD_NAME = "rpds3dko";
+export const CLOUDINARY_UPLOAD_PRESET = "strtr87p";
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
